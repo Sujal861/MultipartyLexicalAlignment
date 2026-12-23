@@ -2,7 +2,63 @@
 
 A real-time collaborative learning web app where multiple learners talk with a teachable robot on **any topic**, confirm shared vocabulary together, and track live multi-party lexical alignment metrics.
 
-Works **100% offline** out of the box (no API keys or external database needed).
+Works **100% offline** out of the box (no paid API keys or external database needed).
+
+---
+
+## About This Project
+
+### What is it?
+When people learn together—especially when teaching a peer-like robot—they naturally start using the same words and phrases to describe ideas. That convergence is called **lexical alignment**.
+
+This project is an interactive **multi-party Learning Room** where **2 or more human learners** collaborate with a **teachable robot** across **any subject** (science, math, literature, economics, coding, history, or brand-new concepts). Instead of lecturing, the robot listens, asks clarifying questions, notices when learners use related wording, and helps the group **explicitly confirm** shared vocabulary—while measuring how every participant contributes to alignment in real time.
+
+### Why is it useful?
+- **Fair multi-party tracking:** Traditional pairwise metrics miss shared expressions spoken across different addressees (e.g., *Student A → Robot*, then *Student B → Student A*). This app tracks expressions across **all** speakers and across non-adjacent turns.
+- **Separates robot vs. human influence:** A robot mentioning or suggesting a term never counts as human agreement, adoption, or introducer credit.
+- **Separates similarity from agreement:** Semantic matching can *suggest* that two different wordings might mean the same thing, but only **2 distinct human learners replying `Yes`** confirms a concept.
+- **Subject-independent & 100% free:** Uses dynamic NLP and a local semantic/conversational engine—no paid API keys required.
+
+### How It Works
+
+```text
+Learners & Robot chat in a Room (Speaker → Addressee)
+        │
+        ▼
+Backend NLP Engine
+  1. Longest-phrase-first extraction (prevents overlapping duplicates)
+  2. Dynamic concept & definition discovery (works on any topic)
+  3. Speech-act filter (questions & negations trigger hints, never adoption)
+  4. Semantic similarity check (flags candidate links — NOT confirmation)
+        │
+        ▼
+Single Pending Confirmation Card ("Yes" / "No" only)
+  • Confirmed only when 2 distinct human learners agree
+  • Rejected terms stay logged for the session but excluded from scores
+        │
+        ▼
+Live Analytics & Exports
+  • Overall Lexical Alignment (%) across confirmed concepts with a human introducer
+  • Live multi-party metrics: IE, EsE, ER, EE, Vocabulary Overlap & Timeline
+  • Saved automatically in SQLite · Synced live via WebSockets · CSV/JSON export
+```
+
+### Alignment Metrics Explained Simply
+
+| Metric | Formula | What it tells you |
+|---|---|---|
+| **Overall Lexical Alignment** | Mean coverage across confirmed concepts with a human introducer (`credited humans / total humans × 100`) | How broadly confirmed vocabulary is shared among human learners (`0%` until a concept is confirmed). |
+| **`IE_S`** *(Initiated Expression)* | `# shared expressions initiated by S / # shared expressions` | Who introduces shared phrases first. |
+| **`EsE_S`** *(Established Expression)* | `# shared expressions established by S / # shared expressions` | Who completes all-speaker adoption of shared phrases. |
+| **`ER_S`** *(Expression Repetition)* | `# tokens from S in shared expressions / # tokens from S` | How strongly a speaker reuses shared vocabulary. |
+| **`EE_S`** *(Expression Establishment)* | `# tokens from S used to establish new shared expressions / # tokens from S` | How actively a speaker drives new shared vocabulary. |
+| **Vocabulary Overlap** | `\|∩ Tokens\| / \|∪ Tokens\|` | Proportion of unique words used by every speaker in the room. |
+
+### Tech Stack
+- **Backend:** Python 3.10+, FastAPI, Uvicorn, WebSockets, SQLite (`sqlite3`), Pydantic
+- **NLP / AI:** Pure-Python longest-phrase matcher, clause-scoped speech-act analyzer, dynamic concept extractor, local hybrid semantic similarity engine (with optional free `sentence-transformers` support)
+- **Frontend:** Vanilla HTML, CSS (clean soft neumorphism), JavaScript, inline SVG charts, optional Web Speech API voice input
+- **Testing:** `pytest` (50 automated unit, rule, API, persistence & WebSocket tests)
 
 ---
 
@@ -46,8 +102,8 @@ python3 -m venv .venv
 # 2. Install all required packages
 .venv/bin/python -m pip install -r requirements.txt
 
-# 3. Start the web app
-.venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8085
+# 3. Start the web app (accessible on this PC and other devices on the same Wi-Fi)
+.venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 8085
 ```
 
 Now open your browser and go to:
