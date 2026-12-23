@@ -43,6 +43,17 @@ if _allowed_origins:
         allow_headers=["*"],
     )
 
+
+@app.middleware("http")
+async def disable_static_cache(request, call_next):
+    """Prevent stale browser-cached JS/CSS from mismatching index.html."""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
 _STORE = SessionStore()
 _SESSIONS: dict[str, LearningSession] = {}
 _FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
