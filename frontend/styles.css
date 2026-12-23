@@ -906,6 +906,20 @@ table.data-table td {
 .bar-fill.student_d { background: #ec4899; }
 .live-dot.offline { background: #f59e0b; }
 
+.share-url-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.share-url-row input[type="text"] {
+  flex: 1;
+  min-width: 240px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

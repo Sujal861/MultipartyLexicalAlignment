@@ -25,8 +25,8 @@ python -m venv .venv
 # 2. Install all required packages
 .\.venv\Scripts\python -m pip install -r requirements.txt
 
-# 3. Start the web app
-.\.venv\Scripts\uvicorn backend.app.main:app --host 127.0.0.1 --port 8085
+# 3. Start the web app (accessible on this PC and other devices on the same Wi-Fi)
+.\.venv\Scripts\uvicorn backend.app.main:app --host 0.0.0.0 --port 8085
 ```
 
 Now open your browser and go to:
@@ -62,11 +62,11 @@ Once installed, you only need the last command:
 
 - **Windows:**
   ```powershell
-  .\.venv\Scripts\uvicorn backend.app.main:app --host 127.0.0.1 --port 8085
+  .\.venv\Scripts\uvicorn backend.app.main:app --host 0.0.0.0 --port 8085
   ```
 - **macOS / Linux:**
   ```bash
-  .venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8085
+  .venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 8085
   ```
 
 Press `Ctrl + C` in the terminal to stop the server.
@@ -88,29 +88,11 @@ All **50 automated tests** should pass.
 
 ---
 
-## Optional: Enable External AI (Not Required)
+## 100% Free & Offline (No Paid API Keys)
 
-By default, the app uses a built-in **local offline engine** (no key needed). If you want the robot to use OpenAI or Gemini instead:
+This project uses **no paid APIs** and requires **no API keys**. Everything runs locally on your machine for free using the built-in semantic and conversational engine.
 
-1. Copy `.env.example` to understand the supported variables.
-2. Set one key in your terminal before starting the server:
-
-   - **Windows (PowerShell):**
-     ```powershell
-     $env:OPENAI_API_KEY="your-key-here"
-     # or:
-     $env:GEMINI_API_KEY="your-key-here"
-     ```
-   - **macOS / Linux:**
-     ```bash
-     export OPENAI_API_KEY="your-key-here"
-     # or:
-     export GEMINI_API_KEY="your-key-here"
-     ```
-
-3. Start the server as usual. If the key is missing or the internet is down, the app automatically falls back to the local offline engine.
-
-*(Optional)* For free offline dense semantic embeddings, you can install `sentence-transformers` into `.venv`—the app detects it automatically.
+*(Optional)* If you want free offline dense semantic embeddings, you can install `sentence-transformers` into `.venv`—the app detects it automatically.
 
 ---
 

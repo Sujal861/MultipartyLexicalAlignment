@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import socket
 from collections import defaultdict
 from pathlib import Path
 from typing import Literal
@@ -177,6 +178,25 @@ class SemanticCompareRequest(BaseModel):
     context_b: str = Field(default="", max_length=1000)
 
 
+def _detect_lan_ip() -> str:
+    """Detect this machine's primary LAN IPv4 address without making external HTTP calls."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            if ip and not ip.startswith("127."):
+                return ip
+    except OSError:
+        pass
+    try:
+        hostname_ip = socket.gethostbyname(socket.gethostname())
+        if hostname_ip and not hostname_ip.startswith("127."):
+            return hostname_ip
+    except OSError:
+        pass
+    return "127.0.0.1"
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {
@@ -184,6 +204,20 @@ def health() -> dict:
         "ai_engine": get_ai_provider_status(),
         "persistence": "sqlite",
         "db_path": str(_STORE.db_path),
+    }
+
+
+@app.get("/api/network-info")
+def network_info() -> dict:
+    """Return shareable LAN host/IP info so the Share button builds a working link."""
+    lan_ip = _detect_lan_ip()
+    port = int(os.getenv("PORT", "8085"))
+    return {
+        "lan_ip": lan_ip,
+        "port": port,
+        "is_lan_available": lan_ip != "127.0.0.1",
+        "lan_base_url": f"http://{lan_ip}:{port}",
+        "local_base_url": f"http://127.0.0.1:{port}",
     }
 
 

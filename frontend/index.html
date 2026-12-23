@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.2" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.3" />
 </head>
 <body>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
@@ -73,6 +73,26 @@
         <span id="tab-expr-count" class="tab-pill">0</span>
       </button>
     </nav>
+
+    <!-- Collapsible Share Room Drawer -->
+    <section id="share-drawer" class="glossary-drawer hidden" aria-label="Share room link">
+      <div class="neu-surface">
+        <div class="drawer-head">
+          <div>
+            <h2>Share This Room <span class="soft-tag tag-ok">Live Sync</span></h2>
+            <p id="share-hint" class="muted">Anyone who opens this link joins this exact room in real time via WebSockets.</p>
+          </div>
+          <button id="close-share-btn" class="neu-btn" type="button">Close</button>
+        </div>
+
+        <div class="share-url-row">
+          <input id="share-url-input" type="text" readonly aria-label="Shareable room link" />
+          <button id="share-copy-btn" class="neu-btn btn-send" type="button">Copy Link</button>
+          <a id="share-open-link" class="neu-btn btn-accent" href="#" target="_blank" rel="noopener noreferrer">Open in New Tab</a>
+        </div>
+        <p id="share-copy-status" class="muted" style="margin-top: 10px"></p>
+      </div>
+    </section>
 
     <!-- Collapsible Room & Strategy Drawer -->
     <section id="room-drawer" class="glossary-drawer hidden" aria-label="Room settings and participants">
@@ -371,7 +391,7 @@
     </section>
   </div>
 
-  <script src="/static/motion.js?v=3.2"></script>
-  <script src="/static/app.js?v=3.2"></script>
+  <script src="/static/motion.js?v=3.3"></script>
+  <script src="/static/app.js?v=3.3"></script>
 </body>
 </html>

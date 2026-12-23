@@ -24,6 +24,13 @@ const els = {
   wsDot: document.getElementById("ws-dot"),
   aiEnginePill: document.getElementById("ai-engine-pill"),
   copyLinkBtn: document.getElementById("copy-link-btn"),
+  shareDrawer: document.getElementById("share-drawer"),
+  closeShareBtn: document.getElementById("close-share-btn"),
+  shareUrlInput: document.getElementById("share-url-input"),
+  shareCopyBtn: document.getElementById("share-copy-btn"),
+  shareOpenLink: document.getElementById("share-open-link"),
+  shareHint: document.getElementById("share-hint"),
+  shareCopyStatus: document.getElementById("share-copy-status"),
   tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
   tabExprCount: document.getElementById("tab-expr-count"),
   views: {
@@ -589,6 +596,9 @@ function setRoomUrl(sid) {
   const url = new URL(window.location.href);
   url.searchParams.set("room", sid);
   window.history.replaceState({}, "", url);
+  if (els.shareDrawer && !els.shareDrawer.classList.contains("hidden")) {
+    updateShareDrawer();
+  }
 }
 
 async function fetchState() {
@@ -757,15 +767,91 @@ els.messageForm.addEventListener("submit", async (e) => {
 els.confirmYesBtn.addEventListener("click", () => sendMessage("Yes"));
 els.confirmNoBtn.addEventListener("click", () => sendMessage("No"));
 
-els.copyLinkBtn.addEventListener("click", async () => {
+let networkInfoCache = null;
+
+async function buildShareableUrl() {
+  const isLocalHost =
+    window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+  if (isLocalHost) {
+    if (!networkInfoCache) {
+      try {
+        const res = await fetch("/api/network-info");
+        if (res.ok) networkInfoCache = await res.json();
+      } catch {
+        /* fallback to current origin */
+      }
+    }
+    if (networkInfoCache && networkInfoCache.is_lan_available) {
+      return `${networkInfoCache.lan_base_url}/?room=${encodeURIComponent(currentSessionId)}`;
+    }
+  }
   const url = new URL(window.location.href);
   url.searchParams.set("room", currentSessionId);
-  try {
-    await navigator.clipboard.writeText(url.toString());
-    els.composerStatus.textContent = "Room link copied!";
-  } catch {
-    els.composerStatus.textContent = url.toString();
+  return url.toString();
+}
+
+async function copyTextReliably(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through to legacy textarea copy */
+    }
   }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function updateShareDrawer() {
+  const shareUrl = await buildShareableUrl();
+  els.shareUrlInput.value = shareUrl;
+  els.shareOpenLink.href = shareUrl;
+  const isLan = shareUrl.includes("http://") && !shareUrl.includes("127.0.0.1") && !shareUrl.includes("localhost");
+  els.shareHint.textContent = isLan
+    ? "Anyone on the same Wi-Fi / network can open this link directly to join this live room."
+    : "Open this link in another tab or device to join this exact room live via WebSockets.";
+}
+
+els.copyLinkBtn.addEventListener("click", async () => {
+  await updateShareDrawer();
+  const isHidden = els.shareDrawer.classList.toggle("hidden");
+  if (!isHidden) {
+    const shareUrl = els.shareUrlInput.value;
+    const copied = await copyTextReliably(shareUrl);
+    els.shareCopyStatus.textContent = copied
+      ? "Link copied to clipboard! Send it to someone on the same Wi-Fi or open in a new tab."
+      : "Select the link above and press Ctrl+C to copy.";
+    els.composerStatus.textContent = copied ? "Room link copied!" : "Share drawer opened.";
+    els.shareUrlInput.select();
+  }
+});
+
+els.shareCopyBtn.addEventListener("click", async () => {
+  await updateShareDrawer();
+  const shareUrl = els.shareUrlInput.value;
+  const copied = await copyTextReliably(shareUrl);
+  els.shareCopyStatus.textContent = copied
+    ? "Copied!"
+    : "Could not auto-copy — press Ctrl+C after selecting the link above.";
+  els.shareUrlInput.select();
+});
+
+els.closeShareBtn.addEventListener("click", () => {
+  els.shareDrawer.classList.add("hidden");
 });
 
 els.toggleRoomBtn.addEventListener("click", () => {

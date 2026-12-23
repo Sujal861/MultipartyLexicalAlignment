@@ -1,8 +1,7 @@
-"""General-purpose, subject-independent teachable robot responder.
+"""General-purpose, subject-independent teachable robot responder (100% free & local).
 
 Always generates a helpful, warm, context-aware reply to human learners across
-ANY topic — using an external LLM when configured (OPENAI_API_KEY / GEMINI_API_KEY)
-and seamlessly falling back to a rich local conversational engine when offline.
+ANY topic using the built-in local conversational engine — no paid API keys required.
 
 Important guarantees:
 - Robot replies NEVER grant human introducer, adoption, or agreement credit.
@@ -14,7 +13,7 @@ from __future__ import annotations
 import re
 
 from backend.app.nlp.fraction_glossary import get_glossary_entry
-from backend.app.nlp.semantic_engine import SemanticMatch, try_external_llm_completion
+from backend.app.nlp.semantic_engine import SemanticMatch
 
 _LOCAL_WORLD_FACTS: dict[str, str] = {
     "photosynthesis": "how green plants use sunlight, water, and carbon dioxide to make food (sugar) and release oxygen.",
@@ -102,17 +101,7 @@ def generate_clarification(
     user_text: str,
     learner_descriptions: list[str] | None = None,
 ) -> tuple[str, str]:
-    """Generate a helpful clarification for a question, negation, or confusion."""
-    prompt = (
-        f"A learner said: \"{user_text}\"\n"
-        f"Focus term: \"{term}\" (speech act: {speech_act}).\n"
-        f"Context from group so far: {learner_descriptions or 'None yet'}.\n"
-        "Give a clear, friendly explanation and a brief follow-up question inviting the group to confirm."
-    )
-    ext_text, provider = try_external_llm_completion(_ROBOT_SYSTEM_PROMPT, prompt)
-    if ext_text:
-        return ext_text, provider
-
+    """Generate a helpful local clarification for a question, negation, or confusion."""
     entry = get_glossary_entry(concept_id)
     if entry is not None:
         if speech_act == "question":
@@ -177,13 +166,6 @@ def generate_teachable_followup(
 ) -> tuple[str, str]:
     """Curious teachable-robot response when learners introduce a new concept."""
     if is_new_unfamiliar and definition_text:
-        prompt = (
-            f"A student just taught you a concept: '{term}' means '{definition_text}'. "
-            "Respond enthusiastically in 1-2 sentences showing you understood and asking a curious check-in question."
-        )
-        ext_text, provider = try_external_llm_completion(_ROBOT_SYSTEM_PROMPT, prompt)
-        if ext_text:
-            return ext_text, provider
         return (
             f"Thanks for teaching me '{term}'! So I understand it as: {definition_text}. "
             f"Can someone else give an example of '{term}'?",
@@ -217,28 +199,7 @@ def generate_conversational_reply(
     clean_text = user_text.strip()
     strategy = robot_strategy if robot_strategy in ("conservative", "balanced", "mirroring") else "balanced"
 
-    strategy_instruction = {
-        "conservative": "Avoid repeating the learner's exact key phrase verbatim; refer to 'that idea' or ask them to refine it.",
-        "balanced": "Echo one key term naturally when helpful and invite the partner to contribute.",
-        "mirroring": "Actively mirror the learner's exact key phrase and wording structure to build strong lexical alignment.",
-    }[strategy]
-
-    # 1. Try external AI first if configured.
-    history_block = "\n".join((recent_history or [])[-6:])
-    prompt = (
-        f"Recent room dialogue:\n{history_block}\n\n"
-        f"{speaker_name} just said: \"{clean_text}\"\n"
-        f"Partner in the room: {partner}\n"
-        f"Key concepts noticed: {extracted_terms or []}\n"
-        f"Pending confirmation right now: {pending_term or 'None'}\n"
-        f"Alignment strategy: {strategy_instruction}\n"
-        "Reply as a warm, curious, peer-like teachable robot in 1-2 short sentences."
-    )
-    ext_text, provider = try_external_llm_completion(_ROBOT_SYSTEM_PROMPT, prompt)
-    if ext_text:
-        return ext_text, provider
-
-    # 2. Smart zero-dependency local conversational fallback!
+    # Local conversational engine (100% free, zero API keys).
     if _HOW_ARE_YOU_RE.search(clean_text):
         return (
             f"I'm doing great, {speaker_name}, and ready to learn! "

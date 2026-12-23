@@ -1,26 +1,23 @@
-"""Subject-independent semantic similarity engine with optional external AI + local fallback.
+"""Subject-independent local semantic similarity engine (100% free & offline).
 
 Design principles:
-- Works completely offline with zero external dependencies using a hybrid local model:
+- Zero paid APIs or API keys — runs completely locally and free.
+- Uses a hybrid local model:
   1. Character n-gram cosine similarity (morphological & fuzzy variants)
   2. Context-token cosine similarity with lightweight cross-domain concept bridges
   3. Shared definitional-cue matching (captures paraphrases with different wording)
+  4. Optional free offline `sentence-transformers` embeddings if installed locally.
 - Distinguishes strictly between SEMANTIC SIMILARITY and HUMAN AGREEMENT:
   every output is a candidate relationship with score + evidence, never a confirmation.
-- Optionally upgrades to an external LLM API when configured via environment variables
-  (OPENAI_API_KEY or GEMINI_API_KEY), always falling back gracefully on error or absence.
 """
 
 from __future__ import annotations
 
 import importlib.util
-import json
 import logging
 import math
 import os
 import re
-import urllib.error
-import urllib.request
 from collections import Counter
 from dataclasses import dataclass
 
@@ -155,33 +152,17 @@ def _try_local_embedding_similarity(text_a: str, text_b: str) -> float | None:
 
 
 def get_ai_provider_status() -> dict:
-    """Report active AI provider without exposing secrets."""
+    """Report active free local AI engine status."""
     has_local_emb = _local_embeddings_installed()
-    if os.getenv("OPENAI_API_KEY"):
-        return {
-            "provider": "openai",
-            "mode": "external_ai_with_local_fallback",
-            "external_ai_available": True,
-            "local_embeddings_available": has_local_emb,
-            "label": "External AI + Local Fallback",
-        }
-    if os.getenv("GEMINI_API_KEY"):
-        return {
-            "provider": "gemini",
-            "mode": "external_ai_with_local_fallback",
-            "external_ai_available": True,
-            "local_embeddings_available": has_local_emb,
-            "label": "Gemini AI + Local Fallback",
-        }
     return {
         "provider": "local_embeddings" if has_local_emb else "local_fallback",
         "mode": "local_embeddings" if has_local_emb else "local_semantic_fallback",
         "external_ai_available": False,
         "local_embeddings_available": has_local_emb,
         "label": (
-            "Local Embeddings (Offline)"
+            "Local Embeddings (Free & Offline)"
             if has_local_emb
-            else "Local Semantic Engine (Offline Ready)"
+            else "Local Semantic Engine (Free & Offline)"
         ),
     }
 
@@ -367,72 +348,3 @@ def find_semantic_candidates(
 
     candidates.sort(key=lambda m: -m.similarity_score)
     return candidates
-
-
-def try_external_llm_completion(system_prompt: str, user_prompt: str, timeout_s: float = 6.0) -> tuple[str | None, str]:
-    """Optional external LLM call with strict fallback safety.
-
-    Returns (text_or_none, provider_used). Never raises network or JSON errors.
-    """
-    openai_key = os.getenv("OPENAI_API_KEY")
-    if openai_key:
-        try:
-            body = json.dumps(
-                {
-                    "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    "max_tokens": 180,
-                    "temperature": 0.4,
-                }
-            ).encode("utf-8")
-            req = urllib.request.Request(
-                "https://api.openai.com/v1/chat/completions",
-                data=body,
-                headers={
-                    "Authorization": f"Bearer {openai_key}",
-                    "Content-Type": "application/json",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            text = data["choices"][0]["message"]["content"].strip()
-            if text:
-                return text, "openai"
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError, OSError) as exc:
-            logger.warning("OpenAI completion failed; falling back locally: %s", exc)
-
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    if gemini_key:
-        try:
-            model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
-            body = json.dumps(
-                {
-                    "contents": [
-                        {
-                            "parts": [
-                                {"text": f"{system_prompt}\n\n{user_prompt}"}
-                            ]
-                        }
-                    ]
-                }
-            ).encode("utf-8")
-            req = urllib.request.Request(
-                url,
-                data=body,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if text:
-                return text, "gemini"
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError, OSError) as exc:
-            logger.warning("Gemini completion failed; falling back locally: %s", exc)
-
-    return None, "local_fallback"
