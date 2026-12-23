@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-party Lexical Alignment in Collaborative Learning with a Teachable Robot</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='18' fill='%232563EB'/%3E%3Ccircle cx='24' cy='31' r='5' fill='%23fff'/%3E%3Ccircle cx='40' cy='31' r='5' fill='%23fff'/%3E%3Cpath d='M22 43c4 5 16 5 20 0' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Clean Header -->
+    <header class="app-header anim-enter" style="--delay: 0ms">
+      <div class="brand">
+        <div id="header-mascot" class="mascot-box" data-mood="idle" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
+            <g class="mascot-antenna">
+              <line x1="32" y1="8" x2="32" y2="18" stroke="#0EA59A" stroke-width="3.2" stroke-linecap="round"/>
+              <circle cx="32" cy="8" r="4.5" fill="#F59E0B"/>
+            </g>
+            <rect x="8" y="18" width="48" height="36" rx="16" fill="#0EA59A"/>
+            <rect x="15" y="26" width="34" height="15" rx="7.5" fill="#F8FAFC"/>
+            <g class="eye-group">
+              <circle class="pupil" data-cx="24.5" data-cy="33.5" cx="24.5" cy="33.5" r="3.4" fill="#1E293B"/>
+              <circle class="pupil-shine" data-cx="23.4" data-cy="32.4" cx="23.4" cy="32.4" r="1.2" fill="#FFFFFF"/>
+              <circle class="pupil" data-cx="39.5" data-cy="33.5" cx="39.5" cy="33.5" r="3.4" fill="#1E293B"/>
+              <circle class="pupil-shine" data-cx="38.4" data-cy="32.4" cx="38.4" cy="32.4" r="1.2" fill="#FFFFFF"/>
+            </g>
+            <rect class="eyelid" x="19" y="28" width="11" height="0" rx="5" fill="#0EA59A"/>
+            <rect class="eyelid" x="34" y="28" width="11" height="0" rx="5" fill="#0EA59A"/>
+            <path id="mascot-mouth" d="M24 46 C28 50 36 50 40 46" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Multi-party Lexical Alignment in Collaborative Learning with a Teachable Robot</h1>
+          <p class="subtitle">Teach the robot, collaborate on any topic, and build shared vocabulary together</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="ai-engine-pill" class="meta-pill" title="Active AI engine">Local AI Ready</span>
+        <span id="session-badge" class="meta-pill" title="Live sync status">
+          <span id="ws-dot" class="live-dot" aria-hidden="true"></span>
+          <span id="session-badge-text">default</span>
+        </span>
+        <button id="copy-link-btn" class="neu-btn" type="button" title="Copy shareable room URL">
+          Share
+        </button>
+        <button id="toggle-room-btn" class="neu-btn" type="button" aria-expanded="false" aria-controls="room-drawer">
+          Room
+        </button>
+        <button id="toggle-glossary-btn" class="neu-btn" type="button" aria-expanded="false" aria-controls="glossary-drawer">
+          Word Deck
+        </button>
+        <button id="reset-session-btn" class="neu-btn" type="button">
+          New Room
+        </button>
+      </div>
+    </header>
+
+    <!-- Clean 2-Tab Switcher -->
+    <nav class="tab-bar anim-enter" style="--delay: 40ms" role="tablist" aria-label="Workspace views">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="room" type="button">
+        Learning Room
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="metrics" type="button">
+        Alignment Metrics
+        <span id="tab-expr-count" class="tab-pill">0</span>
+      </button>
+    </nav>
+
+    <!-- Collapsible Room & Strategy Drawer -->
+    <section id="room-drawer" class="glossary-drawer hidden" aria-label="Room settings and participants">
+      <div class="neu-surface">
+        <div class="drawer-head">
+          <div>
+            <h2>Room &amp; Participants <span class="soft-tag">SQLite Saved</span></h2>
+            <p class="muted">Create or join a room, add 3+ learners, rename participants, and set the robot's alignment strategy.</p>
+          </div>
+          <button id="close-room-btn" class="neu-btn" type="button">Close</button>
+        </div>
+
+        <div class="room-settings-grid">
+          <div class="inset-panel">
+            <h3>Switch / Create Named Room</h3>
+            <form id="join-room-form" class="inline-form">
+              <input id="room-id-input" type="text" maxlength="48" placeholder="room-name (letters, numbers, - _)" required />
+              <button class="neu-btn btn-accent" type="submit">Open</button>
+            </form>
+
+            <h3 style="margin-top: 16px">Robot Alignment Strategy</h3>
+            <div class="toggle-group" id="strategy-toggle" role="group" aria-label="Robot alignment strategy">
+              <button type="button" class="toggle-pill" data-strategy="conservative">Conservative</button>
+              <button type="button" class="toggle-pill active" data-strategy="balanced">Balanced</button>
+              <button type="button" class="toggle-pill" data-strategy="mirroring">Mirroring</button>
+            </div>
+            <p id="strategy-desc" class="muted" style="margin-top: 8px">Naturally echoes key terms and invites peer elaboration.</p>
+          </div>
+
+          <div class="inset-panel">
+            <h3>Participants</h3>
+            <div id="participants-manager-list" class="participants-list"></div>
+            <form id="add-participant-form" class="inline-form" style="margin-top: 12px">
+              <input id="new-participant-name" type="text" maxlength="60" placeholder="Add learner (e.g. Student C)" required />
+              <button class="neu-btn btn-accent" type="submit">Add</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Read-Only Reference Deck -->
+    <section id="glossary-drawer" class="glossary-drawer hidden" aria-label="Read-only reference word deck">
+      <div class="neu-surface">
+        <div class="drawer-head">
+          <div>
+            <h2>Reference Word Deck <span class="soft-tag">Read-only</span></h2>
+            <p class="muted">Optional built-in dictionary reference. The robot works across any subject.</p>
+          </div>
+          <button id="close-glossary-btn" class="neu-btn" type="button">Close</button>
+        </div>
+        <div id="glossary-cards-grid" class="deck-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: LEARNING ROOM ==================== -->
+    <section id="view-room" class="tab-view active" role="tabpanel">
+      <main class="main-grid">
+        <!-- LEFT: Live Multi-Party Dialogue -->
+        <section class="neu-surface chat-panel" aria-label="Conversation">
+          <div class="panel-top">
+            <div>
+              <h2>Dialogue</h2>
+              <p class="panel-hint">Shared expressions highlight live: <span class="hl-legend hl-init">initiated</span> · <span class="hl-legend hl-est">established</span></p>
+            </div>
+            <span id="composer-status" class="status-inline" aria-live="polite"></span>
+          </div>
+
+          <!-- Single Pending Confirmation Card -->
+          <div id="pending-suggestion-box" class="pending-card hidden" role="status" aria-live="polite">
+            <div class="pending-top">
+              <span class="pending-eyebrow">Pending Confirmation</span>
+              <div class="agreement-row">
+                <div id="agreement-stars" class="stars-row" aria-hidden="true"></div>
+                <span id="pending-agreement-count" class="agreement-count">0 / 2</span>
+              </div>
+            </div>
+            <p id="pending-message" class="pending-question"></p>
+            <p id="pending-meta" class="pending-meta"></p>
+            <div class="pending-actions">
+              <button id="confirm-yes-btn" class="neu-btn btn-yes" type="button">Yes</button>
+              <button id="confirm-no-btn" class="neu-btn btn-no" type="button">No</button>
+              <span class="pending-hint">Only exact “Yes” or “No” resolves this check.</span>
+            </div>
+          </div>
+
+          <!-- Recessed Conversation Feed -->
+          <div id="chat-messages" class="chat-feed" aria-live="polite"></div>
+
+          <!-- Typing Indicator -->
+          <div id="typing-indicator" class="typing-row hidden" aria-hidden="true">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span>Analyzing…</span>
+          </div>
+
+          <!-- Composer with Dynamic Speaker -> Addressee + Voice Input -->
+          <form id="message-form" class="composer">
+            <div class="composer-controls">
+              <div class="speaker-group">
+                <div id="speaker-segmented" class="segmented-bar" role="group" aria-label="Speaker">
+                  <div id="speaker-glider" class="segment-glider" aria-hidden="true"></div>
+                </div>
+                <select id="speaker-select" class="sr-only" aria-label="Speaker"></select>
+
+                <span class="arrow-sep" aria-hidden="true">→</span>
+
+                <label for="addressee-select" class="sr-only">Addressee</label>
+                <select id="addressee-select" class="neu-select" title="Choose addressee">
+                  <option value="all">to All</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <input
+                id="message-input"
+                type="text"
+                maxlength="2000"
+                placeholder="Write a message…"
+                autocomplete="off"
+                required
+              />
+              <button id="mic-btn" class="neu-btn btn-icon" type="button" title="Voice input" aria-label="Voice input">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3"/>
+                  <path d="M5 10a7 7 0 0 0 14 0"/>
+                  <line x1="12" y1="17" x2="12" y2="21"/>
+                </svg>
+              </button>
+              <button id="send-btn" class="neu-btn btn-send" type="submit">Send</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- RIGHT: Alignment Summary -->
+        <aside class="neu-surface summary-panel" aria-label="Alignment summary">
+          <div class="panel-top">
+            <h2>Progress</h2>
+            <span class="soft-tag tag-ok">Verified</span>
+          </div>
+
+          <div class="dial-box">
+            <div class="dial-wrap">
+              <svg viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">
+                <circle class="dial-track" cx="64" cy="64" r="50" />
+                <circle id="alignment-ring-fill" class="dial-fill" cx="64" cy="64" r="50" />
+              </svg>
+              <div class="dial-center">
+                <div id="overall-alignment" class="metric-value">0%</div>
+              </div>
+            </div>
+            <div class="dial-info">
+              <div class="dial-label">Overall Lexical Alignment</div>
+              <div id="overall-alignment-detail" class="dial-subtext">0 confirmed · 2 learners</div>
+              <p class="dial-note">Counts only confirmed concepts with a human introducer and 2 distinct agreements.</p>
+            </div>
+          </div>
+
+          <div class="mini-la-grid">
+            <div class="mini-la-card">
+              <span class="mini-la-label">Shared Expr.</span>
+              <strong id="mini-shared-count">0</strong>
+            </div>
+            <div class="mini-la-card">
+              <span class="mini-la-label">IE<sub>robot</sub></span>
+              <strong id="mini-ie-robot">0.00</strong>
+            </div>
+            <div class="mini-la-card">
+              <span class="mini-la-label">EsE<sub>robot</sub></span>
+              <strong id="mini-ese-robot">0.00</strong>
+            </div>
+          </div>
+
+          <div class="bucket">
+            <div class="bucket-head">
+              <h3><span class="dot dot-green" aria-hidden="true"></span>Confirmed Vocabulary</h3>
+              <span id="confirmed-count-pill" class="count-pill">0</span>
+            </div>
+            <div id="confirmed-list" class="bucket-list">
+              <p class="empty-note">No confirmed words yet.</p>
+            </div>
+          </div>
+
+          <div class="bucket">
+            <div class="bucket-head">
+              <h3><span class="dot dot-blue" aria-hidden="true"></span>Unconfirmed Concepts</h3>
+              <span id="unconfirmed-count-pill" class="count-pill">0</span>
+            </div>
+            <div id="unconfirmed-list" class="bucket-list">
+              <p class="empty-note">None waiting.</p>
+            </div>
+          </div>
+
+          <div class="bucket">
+            <div class="bucket-head">
+              <h3><span class="dot dot-coral" aria-hidden="true"></span>Rejected Suggestions</h3>
+              <span id="rejected-count-pill" class="count-pill">0</span>
+            </div>
+            <div id="rejected-list" class="bucket-list">
+              <p class="empty-note">None rejected.</p>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE ALIGNMENT METRICS ==================== -->
+    <section id="view-metrics" class="tab-view hidden" role="tabpanel">
+      <div class="neu-surface section-pad">
+        <div class="panel-top">
+          <div>
+            <h2>Multi-Party Alignment Metrics</h2>
+            <p class="muted">Live metrics across all speakers regardless of addressee and across non-adjacent turns.</p>
+          </div>
+          <div class="metrics-toolbar">
+            <button id="stopword-toggle-btn" class="neu-btn" type="button" aria-pressed="false">
+              Content Words Only: Off
+            </button>
+            <button id="export-csv-btn" class="neu-btn btn-accent" type="button">Export CSV</button>
+            <button id="export-json-btn" class="neu-btn btn-accent" type="button">Export JSON</button>
+          </div>
+        </div>
+
+        <div class="metric-cards-4">
+          <div class="stat-card">
+            <div class="stat-title">IE<sub>S</sub> · Initiated Expression</div>
+            <div class="stat-formula"># initiated by S / # shared expr.</div>
+            <div id="chart-ie" class="mini-bars"></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">EsE<sub>S</sub> · Established Expression</div>
+            <div class="stat-formula"># established by S / # shared expr.</div>
+            <div id="chart-ese" class="mini-bars"></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">ER<sub>S</sub> · Expression Repetition</div>
+            <div class="stat-formula">tokens in shared expr. / total tokens</div>
+            <div id="chart-er" class="mini-bars"></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">EE<sub>S</sub> · Expression Establishment</div>
+            <div class="stat-formula">tokens establishing / total tokens</div>
+            <div id="chart-ee" class="mini-bars"></div>
+          </div>
+        </div>
+
+        <!-- Turn-by-Turn Alignment Timeline Chart -->
+        <div class="inset-panel">
+          <div class="panel-top">
+            <div>
+              <h3>Turn-by-Turn Alignment Timeline</h3>
+              <p class="muted">Cumulative speaker-dependent alignment metrics evolving across dialogue turns.</p>
+            </div>
+            <div class="timeline-legend">
+              <span><i class="leg-line" style="background:#0EA59A"></i>IE<sub>robot</sub></span>
+              <span><i class="leg-line" style="background:#10B981"></i>EsE<sub>robot</sub></span>
+              <span><i class="leg-line" style="background:#2563EB"></i>ER<sub>robot</sub></span>
+              <span><i class="leg-line" style="background:#7C3AED"></i>EE<sub>students</sub></span>
+            </div>
+          </div>
+          <div id="timeline-chart" class="timeline-wrap">
+            <p class="empty-note">Timeline appears once dialogue turns begin.</p>
+          </div>
+        </div>
+
+        <div class="comparison-row">
+          <div class="inset-panel">
+            <h3>Multi-Party vs Pair-Wise Intersection</h3>
+            <p id="pairwise-note" class="muted">Compares expressions captured across all speakers vs strict pair-wise intersection.</p>
+            <div id="live-comparison-grid" class="compare-grid"></div>
+          </div>
+
+          <div class="inset-panel overlap-panel">
+            <h3>Vocabulary Overlap</h3>
+            <p class="muted">|∩ Tokens<sub>S<sub>i</sub></sub>| / |∪ Tokens<sub>S<sub>i</sub></sub>|</p>
+            <div id="vocab-overlap-value" class="big-stat">0%</div>
+            <div id="vocab-overlap-detail" class="muted">0 shared / 0 unique tokens</div>
+          </div>
+        </div>
+
+        <div class="expr-table-wrap">
+          <div class="panel-top">
+            <h3>Shared Expressions</h3>
+            <span id="shared-expr-badge" class="soft-tag">0 expressions</span>
+          </div>
+          <div id="shared-expr-table" class="table-scroll">
+            <p class="empty-note">No shared expressions yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/motion.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
